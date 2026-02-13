@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vietnamese-English AI Trainer</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-body: #f8fafc;
+            --bg-panel: #ffffff;
+            --bg-secondary: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --text-highlight: #8b5cf6;
+            --text-done: #10b981;
+            --accent-yellow: #fbbf24;
+            --accent-blue: #3b82f6;
+            --border-color: #e2e8f0;
+            --error-color: #ef4444;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            --gradient-purple: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-green: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --body-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        /* --- PHẦN THÊM MỚI: DARK MODE --- */
+        [data-theme="dark"] {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-secondary: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --body-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--body-gradient); /* Cập nhật để dùng biến */
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            transition: background 0.3s ease;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .header-bar {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-panel);
+            padding: 20px 24px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+            gap: 15px;
+        }
+
+        .paste-area {
+            flex: 1;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+            padding: 12px 16px;
+            border-radius: 12px;
+            min-height: 80px;
+            resize: vertical;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .paste-area:focus {
+            outline: none;
+            border-color: var(--text-highlight);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+
+        .btn-new {
+            background: var(--gradient-purple);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-new:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-new:active {
+            transform: translateY(0);
+        }
+
+        /* Style riêng cho nút theme */
+        .btn-theme {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .story-card {
+            background: var(--bg-panel);
+            border-radius: 16px;
+            padding: 32px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .story-content {
+            font-size: 1.25rem;
+            line-height: 1.8;
+            color: var(--text-primary);
+        }
+
+        .sentence {
+            transition: all 0.3s ease;
+            padding: 4px 8px;
+            border-radius: 8px;
+            display: inline;
+        }
+
+        .sentence.pending {
+            color: var(--text-secondary);
+        }
+
+        .sentence.active {
+            color: white;
+            font-weight: 600;
+            background: var(--gradient-purple);
+            padding: 6px 12px;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .sentence.done {
+            color: var(--text-done);
+            font-weight: 500;
+        }
+
+        textarea {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 1rem;
+            min-height: 100px;
+            resize: none;
+            width: 100%;
+            box-sizing: border-box;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        textarea:focus {
+            border-color: var(--text-highlight);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-check {
+            background: var(--accent-yellow);
+            color: var(--text-primary);
+            padding: 12px 28px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-check:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-retry {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 12px 28px;
+            border-radius: 12px;
+            border: 2px solid var(--border-color);
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-retry:hover {
+            background: var(--bg-panel);
+            border-color: var(--text-highlight);
+            transform: translateY(-2px);
+        }
+
+        .btn-next {
+            background: var(--gradient-green);
+            color: white;
+            padding: 12px 28px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-next:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .feedback-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            flex-grow: 1;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .feedback-card h3 {
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--bg-secondary);
+            border-radius: 999px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient-purple);
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 999px;
+        }
+
+        .error-underline {
+            text-decoration: underline wavy var(--error-color) 2px;
+            font-weight: bold;
+        }
+
+        .answer-box {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border-radius: 12px;
+            border-left: 4px solid var(--text-done);
+            box-shadow: var(--shadow-sm);
+        }
+        /* Dark mode answer box */
+        [data-theme="dark"] .answer-box {
+            background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);
+        }
+
+        .answer-label {
+            color: var(--text-done);
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        .answer-text {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .modal-content {
+            background: var(--bg-panel);
+            padding: 32px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+        }
+
+        .modal-close {
+            background: var(--error-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            float: right;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .app-container { grid-template-columns: 1fr; gap: 15px; }
+            .header-bar { flex-direction: column; gap: 10px; padding: 15px; }
+            .btn-new, .btn-theme { width: 100%; justify-content: center; }
+            .controls { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header-bar">
+            <textarea 
+                id="pasteArea" 
+                class="paste-area" 
+                placeholder="Dán đoạn văn tiếng Việt muốn dịch vào đây..."
+            ></textarea>
+            
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn-new" onclick="generateStory()">
+                    <i class="fas fa-plus-circle"></i> Bắt đầu
+                </button>
+                <button class="btn-new" onclick="openSettings()" style="background:#6b7280;">
+                    <i class="fas fa-cog"></i> Settings
+                </button>
+                <button id="themeToggle" class="btn-new btn-theme" onclick="toggleTheme()">
+                    <i class="fas fa-moon"></i> Dark
+                </button>
+            </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:20px;">
+            <div class="story-card">
+                <div id="storyContainer" class="story-content">
+                    Paste a Vietnamese paragraph above and click "Bắt đầu" to start translating.
+                </div>
+            </div>
+
+            <div class="story-card">
+                <textarea 
+                    id="userInput" 
+                    placeholder="Type your English translation here..."
+                    disabled
+                ></textarea>
+                <div class="controls">
+                    <div style="color:var(--text-secondary); font-size:0.9rem; font-weight: 500;" id="statusText">
+                        Waiting for content...
+                    </div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end;">
+                        <button id="btnCheck" class="btn-check" onclick="checkCurrentSentence()" style="display:none;">
+                            Check <i class="fas fa-search"></i>
+                        </button>
+                        <button id="btnRetry" class="btn-retry" onclick="retrySentence()" style="display:none;">
+                            <i class="fas fa-redo"></i> Retry
+                        </button>
+                        <button id="btnNext" class="btn-next" onclick="nextSentence()" style="display:none;">
+                            Next <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:20px;">
+            <div class="feedback-card">
+                <h3 style="margin-top:0; color:var(--text-highlight);">📊 Progress</h3>
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                <div style="font-size:0.9rem; color:var(--text-secondary);">
+                    Step: <strong id="currentStep">0</strong> / <strong id="totalSteps">0</strong>
+                </div>
+            </div>
+
+            <div class="feedback-card" id="feedbackCard" style="display: none;">
+                <h3 style="margin-top:0; color:var(--text-done);">💬 Feedback</h3>
+                <div id="feedbackBox" style="font-size:0.95rem; line-height:1.5;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsModal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeSettings()">✖</button>
+            <h2 style="margin-top:0;">⚙️ API Key Settings</h2>
+            <p>Nhập <a href="https://aistudio.google.com/apikey" target="_blank">Google Gemini API Key</a> của bạn.</p>
+            <input type="text" id="apiKeyInput" placeholder="Dán API Key vào đây..." style="width:100%; padding:10px; border-radius:6px; box-sizing:border-box;">
+            <br><br>
+            <button onclick="saveApiKey()" style="background:var(--text-done); color:black; padding:10px 20px; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
+                💾 Lưu & Đóng
+            </button>
+        </div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "@google/genai": "https://esm.run/@google/genai"
+            }
+        }
+    </script>
+    <script type="module">
+        import { GoogleGenAI } from "@google/genai";
+        
+        const MODEL_NAME = "gemini-3-flash-preview";
+        const PASS_SCORE = 70;
+
+        let ai;
+        let storyData = [];
+        let currentIndex = 0;
+
+        /* --- PHẦN THÊM MỚI: CHỨC NĂNG THEME --- */
+        window.toggleTheme = () => {
+            const html = document.documentElement;
+            const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeUI(newTheme);
+        };
+
+        function updateThemeUI(theme) {
+            const btn = document.getElementById('themeToggle');
+            if (theme === 'dark') {
+                btn.innerHTML = '<i class="fas fa-sun"></i> Light';
+            } else {
+                btn.innerHTML = '<i class="fas fa-moon"></i> Dark';
+            }
+        }
+
+        window.onload = () => {
+            // Load theme
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeUI(savedTheme);
+
+            const savedKey = localStorage.getItem('gemini_api_key');
+            if (savedKey) {
+                initAI(savedKey);
+            }
+        }
+
+        // Các hàm gốc của bạn giữ nguyên 100%
+        window.openSettings = () => {
+            const savedKey = localStorage.getItem('gemini_api_key');
+            if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
+            document.getElementById('settingsModal').style.display = 'flex';
+        };
+
+        window.closeSettings = () => { document.getElementById('settingsModal').style.display = 'none'; };
+
+        window.saveApiKey = () => {
+            const key = document.getElementById('apiKeyInput').value.trim();
+            if (key) {
+                localStorage.setItem('gemini_api_key', key);
+                initAI(key);
+                closeSettings();
+                alert("✅ API Key đã được lưu thành công!");
+            }
+        };
+
+        function initAI(key) { ai = new GoogleGenAI({ apiKey: key }); }
+
+        window.generateStory = async () => {
+            if(!ai) { openSettings(); return; }
+            
+            const pastedText = document.getElementById('pasteArea').value.trim();
+            if (!pastedText) { alert("❌ Please paste a Vietnamese paragraph above!"); return; }
+
+            document.getElementById('storyContainer').innerHTML = `<i class="fas fa-spinner fa-spin"></i> AI is processing your text...`;
+            
+            const prompt = `
+                Bạn là giáo viên tiếng Anh. Phân tích văn bản tiếng Việt sau:
+                
+                Yêu cầu:
+                1. Giữ nguyên văn bản gốc, tách theo dấu phẩy (,) và dấu chấm (.)
+                2. PHẢI giữ dấu câu ở cuối mỗi đoạn trong trường "vi"
+                3. Dịch sang tiếng Anh tự nhiên
+                4. Trong "grammar_tip", chỉ nêu NHỮNG LƯU Ý QUAN TRỌNG cần biết về câu này:
+                   • Cấu trúc ngữ pháp đặc biệt (nếu có)
+                   • Thì và cách dùng
+                   • Từ/cụm từ cần chú ý
+                   • Lỗi dễ mắc phải
+                   • Mẹo ghi nhớ hoặc ví dụ minh họa
+                
+                Viết ngắn gọn, dễ hiểu, tập trung vào điều quan trọng nhất.
+                
+                Output JSON: {"sentences": [{"vi": "text,", "en_best": "translation", "grammar_tip": "lưu ý quan trọng"}]}
+                
+                Input: "${pastedText}"
+            `;
+
+            try {
+                const response = await ai.models.generateContent({ model: MODEL_NAME, contents: prompt });
+                const jsonText = response.text.replace(/```json|```/g, '').trim(); 
+                const data = JSON.parse(jsonText);
+                storyData = data.sentences;
+                currentIndex = 0;
+                renderStoryUI();
+            } catch (e) {
+                alert("ERROR: " + e.message);
+                document.getElementById('storyContainer').innerHTML = 'Content generation failed.';
+            }
+        };
+
+        function renderStoryUI() {
+            const container = document.getElementById('storyContainer');
+            container.innerHTML = '';
+            storyData.forEach((item, index) => {
+                const span = document.createElement('span');
+                span.innerText = item.vi + " ";
+                span.classList.add('sentence');
+                span.id = `sentence-${index}`;
+                if (index < currentIndex) span.classList.add('done');
+                else if (index === currentIndex) span.classList.add('active');
+                else span.classList.add('pending');
+                container.appendChild(span);
+            });
+            document.getElementById('userInput').value = '';
+            document.getElementById('userInput').disabled = false;
+            document.getElementById('userInput').focus();
+            document.getElementById('btnCheck').style.display = 'flex';
+            document.getElementById('btnRetry').style.display = 'none';
+            document.getElementById('btnNext').style.display = 'none';
+            document.getElementById('feedbackCard').style.display = 'none';
+            document.getElementById('currentStep').innerText = currentIndex + 1;
+            document.getElementById('totalSteps').innerText = storyData.length;
+            document.getElementById('progressFill').style.width = `${(currentIndex / storyData.length) * 100}%`;
+        }
+        
+        // Hàm này của bạn tôi giữ nguyên dù chưa dùng tới trong logic hiện tại
+        function createErrorHTML(userTranslation, errorSegments) {
+            let html = userTranslation;
+            errorSegments.forEach(segment => {
+                const escapedSegment = segment.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                const regex = new RegExp(`(${escapedSegment})`, 'g');
+                html = html.replace(regex, `<span class="error-underline">$1</span>`);
+            });
+            return html;
+        }
+
+        window.retrySentence = () => {
+            document.getElementById('userInput').value = '';
+            document.getElementById('userInput').disabled = false;
+            document.getElementById('userInput').focus();
+            document.getElementById('btnCheck').style.display = 'flex';
+            document.getElementById('btnRetry').style.display = 'none';
+            document.getElementById('btnNext').style.display = 'none';
+            document.getElementById('feedbackCard').style.display = 'none';
+        };
+
+        window.checkCurrentSentence = async () => {
+            const currentData = storyData[currentIndex];
+            let feedbackHTML = `
+                <div style="margin-bottom: 20px;">
+                    <div style="color: var(--text-highlight); font-weight: bold; margin-bottom: 10px;">✅ Correct Answer:</div>
+                    <div class="answer-box" style="margin-top: 0;"><span class="answer-text">${currentData.en_best}</span></div>
+                </div>
+                <div>
+                    <div style="color: var(--text-highlight); font-weight: bold; margin-bottom: 10px;">💡 Grammar Explanation:</div>
+                    <div style="background: #fef3c7; padding: 20px; border-radius: 12px; border-left: 4px solid var(--accent-yellow); color: #000;">${currentData.grammar_tip}</div>
+                </div>
+            `;
+            document.getElementById('feedbackBox').innerHTML = feedbackHTML;
+            document.getElementById('feedbackCard').style.display = 'block';
+            document.getElementById('btnCheck').style.display = 'none';
+            document.getElementById('btnRetry').style.display = 'flex';
+            document.getElementById('btnNext').style.display = 'flex';
+            document.getElementById('userInput').disabled = true;
+        };
+
+        window.nextSentence = () => {
+            if (currentIndex < storyData.length - 1) {
+                currentIndex++;
+                renderStoryUI();
+            } else {
+                alert("🎉 CONGRATULATIONS!");
+                document.getElementById('progressFill').style.width = '100%';
+            }
+        }
+    </script>
+</body>
+</html>
